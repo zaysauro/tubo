@@ -110,7 +110,7 @@ public partial class MainWindow : Window
         if (Injection.IsBlockedPath(uri))
         {
             e.Cancel = true;
-            Dispatcher.BeginInvoke(() => _core?.Navigate(HomeUrl));
+            _ = Dispatcher.InvokeAsync(() => _core?.Navigate(HomeUrl));
         }
     }
 

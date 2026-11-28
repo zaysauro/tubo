@@ -56,8 +56,9 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: |
-            artifacts/Tubo-windows-x64/Tubo.exe
-            artifacts/Tubo-windows-x64/Tubo-windows-x64.zip
-            artifacts/Tubo-macos/Tubo-macos.zip
+            artifacts/**/Tubo.exe
+            artifacts/**/Tubo-windows-x64.zip
+            artifacts/**/Tubo-macos.zip
           generate_release_notes: true
