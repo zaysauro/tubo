@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publicar Tubo.exe (self-contained, arquivo único)
+        run: dotnet publish windows/Tubo/Tubo.csproj -c Release -o out
+      - name: Empacotar
+        shell: pwsh
+        run: Compress-Archive -Path out/Tubo.exe -DestinationPath Tubo-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tubo-windows-x64
+          path: |
+            out/Tubo.exe
+            Tubo-windows-x64.zip
+
+  macos:
+    name: macOS (.app)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar Tubo.app
+        run: ./build.sh
+      - name: Empacotar
+        run: ditto -c -k --keepParent dist/Tubo.app Tubo-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tubo-macos
+          path: Tubo-macos.zip
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/Tubo-windows-x64/Tubo.exe
+            artifacts/Tubo-windows-x64/Tubo-windows-x64.zip
+            artifacts/Tubo-macos/Tubo-macos.zip
+          generate_release_notes: true

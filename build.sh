@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if command -v python3 >/dev/null 2>&1; then
+  echo "▸ Gerando InjectionAssets.swift a partir de shared/…"
+  python3 Tools/gen-injection.py
+fi
+
 echo "▸ Compilando (release)…"
 swift build -c release 2>&1 | grep -Ev '^\s*$' | tail -n 3
 

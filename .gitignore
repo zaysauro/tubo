@@ -12,3 +12,8 @@ DerivedData/
 
 # macOS
 .DS_Store
+
+# .NET (Windows)
+windows/**/bin/
+windows/**/obj/
+out/

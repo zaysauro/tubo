@@ -1,0 +1,74 @@
+/* Tubo: CSS injetado no YouTube pelos apps macOS e Windows. Fonte única: shared/tubo.css */
+/* ---- Estrutura: sem barra superior, sem menu lateral do YouTube ---- */
+#masthead-container, ytd-masthead, #guide, #guide-button, ytd-mini-guide-renderer,
+tp-yt-app-drawer#guide, #frosted-glass, #masthead-ad { display: none !important; }
+ytd-app { --ytd-masthead-height: 0px !important; }
+ytd-app #page-manager.ytd-app, #page-manager.ytd-app { margin-top: 0 !important; }
+ytd-browse #primary.ytd-two-column-browse-results-renderer { padding-top: 12px !important; }
+ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer { padding-top: 8px !important; }
+html { overscroll-behavior: none; }
+
+/* Logo/links "Início" que apareçam fora do masthead */
+a[href="/"][id="logo"], ytd-topbar-logo-renderer { display: none !important; }
+
+/* ---- Shorts: shelves, itens e abas ---- */
+ytd-rich-shelf-renderer[is-shorts], ytd-reel-shelf-renderer, ytd-rich-section-renderer,
+ytd-shorts, ytd-reel-video-renderer, ytd-shorts-shelf-renderer,
+grid-shelf-view-model, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2,
+ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+yt-lockup-view-model:has(a[href^="/shorts/"]),
+ytd-guide-entry-renderer:has(a[title="Shorts"]),
+yt-tab-shape[tab-title="Shorts"], tp-yt-paper-tab:has(> .tab-content[title="Shorts"]),
+yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Shorts"]) { display: none !important; }
+
+/* ---- Anúncios, promoções, "premium", merch, ingressos ---- */
+ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-display-ad-renderer,
+ytd-promoted-sparkles-web-renderer, ytd-promoted-video-renderer, ytd-compact-promoted-video-renderer,
+ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-player-legacy-desktop-watch-ads-renderer,
+#player-ads, ytd-merch-shelf-renderer, ytd-brand-video-shelf-renderer, ytd-brand-video-singleton-renderer,
+yt-mealbar-promo-renderer, ytd-mealbar-promo-renderer, ytd-ticket-shelf-renderer, #ticket-shelf,
+ytd-rich-item-renderer:has(ytd-ad-slot-renderer), ytd-action-companion-ad-renderer,
+ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+.ytp-ad-overlay-container, .ytp-ad-image-overlay, .ytp-ad-text-overlay, .ytp-paid-content-overlay,
+ytd-clarification-renderer, ytd-info-panel-container-renderer, #clarify-box,
+ytd-popup-container tp-yt-paper-dialog:has(yt-mealbar-promo-renderer),
+ytd-popup-container tp-yt-paper-dialog:has(ytd-mealbar-promo-renderer),
+yt-notification-action-renderer:has([aria-label*="Premium"]),
+ytd-enforcement-message-view-model { display: none !important; }
+
+/* ---- Página do vídeo: sem relacionados, sem telas finais, sem overlay de pausa ---- */
+ytd-watch-flexy #secondary, ytd-watch-flexy #related, ytd-watch-next-secondary-results-renderer,
+ytd-watch-flexy #panels ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-structured-description"] ytd-reel-shelf-renderer,
+.ytp-ce-element, .ytp-endscreen-content, .ytp-pause-overlay, .ytp-pause-overlay-container,
+.ytp-suggestion-set, .ytp-upnext, .ytp-autonav-endscreen-countdown-overlay,
+ytd-watch-flexy #donation-shelf, ytd-watch-flexy ytd-merch-shelf-renderer,
+#chips-wrapper.ytd-watch-flexy, ytd-watch-flexy #chat-template[collapsed] { display: none !important; }
+.ytp-autonav-toggle-button-container { display: none !important; }
+
+/* Layout centralizado quando a coluna lateral some */
+ytd-watch-flexy[flexy]:not([theater]):not([fullscreen]) #columns.ytd-watch-flexy {
+    max-width: 1280px !important; margin: 0 auto !important; justify-content: center !important;
+}
+ytd-watch-flexy[flexy]:not([theater]):not([fullscreen]) #primary.ytd-watch-flexy {
+    max-width: 100% !important; padding-right: 0 !important; margin-right: 0 !important;
+}
+ytd-watch-flexy[flexy]:not([theater]):not([fullscreen]) {
+    --ytd-watch-flexy-max-player-width: 1280px !important;
+}
+ytd-watch-flexy[theater] #below.ytd-watch-flexy { max-width: 1280px; margin: 0 auto; }
+
+/* Comentários: controlado pelo menu Exibir */
+html[tubo-comments="off"] ytd-watch-flexy #comments,
+html[tubo-comments="off"] ytd-comments#comments { display: none !important; }
+
+/* Fim de página de vídeo: nada de "Mais vídeos" */
+ytd-watch-flexy #secondary-inner, ytd-watch-flexy ytd-compact-autoplay-renderer,
+ytd-item-section-renderer[static-comments-header] ~ ytd-item-section-renderer { display: none !important; }
+
+/* Página de canal: sem aba Shorts e sem shelves de shorts/"para você" */
+ytd-browse[page-subtype="channels"] ytd-reel-shelf-renderer,
+ytd-browse[page-subtype="channels"] ytd-shelf-renderer:has(a[href*="/shorts"]) { display: none !important; }
