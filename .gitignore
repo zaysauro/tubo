@@ -1,0 +1,14 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Artefatos de build do build.sh
+dist/
+
+# Xcode
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
