@@ -26,6 +26,8 @@ struct TuboApp: App {
                     .disabled(!model.canGoForward)
                 Button("Recarregar") { model.reload() }
                     .keyboardShortcut("r", modifiers: .command)
+                Button("Buscar") { model.focusSearch() }
+                    .keyboardShortcut("f", modifiers: .command)
                 Divider()
                 ForEach(Array(Section.allCases.enumerated()), id: \.element) { index, section in
                     Button(section.title) { model.select(section) }
@@ -37,11 +39,34 @@ struct TuboApp: App {
             }
 
             CommandMenu("Exibir") {
+                Toggle("Modo teatro", isOn: Binding(
+                    get: { model.theater },
+                    set: { model.theater = $0 }
+                ))
+                .keyboardShortcut("t", modifiers: .command)
                 Toggle("Mostrar comentários", isOn: Binding(
                     get: { model.showComments },
                     set: { model.showComments = $0 }
                 ))
                 .keyboardShortcut("c", modifiers: [.command, .shift])
+            }
+
+            CommandMenu("Fila") {
+                Button(model.currentVideoID.map { model.isQueued($0) } == true
+                       ? "Remover vídeo atual da fila" : "Adicionar vídeo atual à fila") {
+                    model.toggleCurrentInQueue()
+                }
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(model.currentVideoID == nil)
+                Button("Reproduzir fila") { model.playQueue() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(model.queue.isEmpty)
+                Button("Próximo da fila") { model.playNext() }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .disabled(model.nextInQueue == nil)
+                Divider()
+                Button("Limpar fila") { model.clearQueue() }
+                    .disabled(model.queue.isEmpty)
             }
 
             CommandMenu("Conta") {

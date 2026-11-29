@@ -56,7 +56,7 @@ enum Section: String, CaseIterable, Identifiable, Hashable {
 
 @MainActor
 final class WebViewModel: NSObject, ObservableObject {
-    @Published var section: Section? = .subscriptions
+    @Published var selection: SidebarItem? = .section(.subscriptions)
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var isLoading = false
@@ -70,6 +70,39 @@ final class WebViewModel: NSObject, ObservableObject {
             UserDefaults.standard.set(showComments, forKey: "showComments")
             applySettings()
         }
+    }
+
+    /// Modo teatro: esconde a barra lateral e põe o player do YouTube na largura toda.
+    @Published var theater: Bool = UserDefaults.standard.bool(forKey: "theater") {
+        didSet {
+            guard theater != oldValue else { return }
+            UserDefaults.standard.set(theater, forKey: "theater")
+            applySettings()
+        }
+    }
+
+    @Published var searchText = ""
+    /// Incrementado pelo ⌘F; a ContentView observa e foca o campo de busca.
+    @Published private(set) var searchFocusRequest = 0
+
+    @Published private(set) var queue: [QueueItem] = QueueStore.load() {
+        didSet {
+            QueueStore.save(queue)
+            applySettings()
+            syncSelection()
+        }
+    }
+
+    /// Vídeo aberto agora (só na página /watch), com título e canal vindos do player.
+    @Published private(set) var nowPlaying: QueueItem?
+
+    var currentVideoID: String? {
+        guard let url = currentURL, url.path == "/watch",
+              let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "v" })?.value,
+              QueueItem.isValidID(id)
+        else { return nil }
+        return id
     }
 
     let webView: WKWebView
@@ -127,11 +160,106 @@ final class WebViewModel: NSObject, ObservableObject {
     }
 
     /// Chamado pela barra lateral e pelos atalhos. Não recarrega se já está lá.
-    func select(_ section: Section) {
-        self.section = section
-        if !section.matches(webView.url) {
-            load(section.url)
+    func select(_ item: SidebarItem) {
+        selection = item
+        switch item {
+        case .section(let section):
+            searchText = ""
+            if !section.matches(webView.url) { load(section.url) }
+        case .queued(let id):
+            if currentVideoID != id, let video = queue.first(where: { $0.id == id }) {
+                load(video.watchURL)
+            }
         }
+    }
+
+    func select(_ section: Section) { select(.section(section)) }
+
+    // MARK: - Busca
+
+    func search() {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        var comps = URLComponents(string: "https://www.youtube.com/results")!
+        comps.queryItems = [.init(name: "search_query", value: query)]
+        if let url = comps.url { load(url) }
+    }
+
+    func focusSearch() { searchFocusRequest += 1 }
+
+    // MARK: - Fila
+
+    func isQueued(_ id: String) -> Bool { queue.contains { $0.id == id } }
+
+    func toggleQueue(_ item: QueueItem) {
+        if let index = queue.firstIndex(where: { $0.id == item.id }) {
+            queue.remove(at: index)
+        } else {
+            queue.append(item)
+        }
+    }
+
+    /// Botão da toolbar / ⌘E na página de um vídeo.
+    func toggleCurrentInQueue() {
+        guard let id = currentVideoID else { return }
+        let item = nowPlaying?.id == id
+            ? nowPlaying!
+            : QueueItem(id: id, title: pageTitle, channel: "", duration: "")
+        toggleQueue(item)
+    }
+
+    func removeFromQueue(_ id: String) {
+        queue.removeAll { $0.id == id }
+    }
+
+    func moveQueue(from source: IndexSet, to destination: Int) {
+        queue.move(fromOffsets: source, toOffset: destination)
+    }
+
+    func moveToTop(_ id: String) {
+        guard let index = queue.firstIndex(where: { $0.id == id }), index > 0 else { return }
+        queue.move(fromOffsets: [index], toOffset: 0)
+    }
+
+    func clearQueue() { queue.removeAll() }
+
+    func play(_ item: QueueItem) { select(.queued(item.id)) }
+
+    func playQueue() {
+        if let first = queue.first { play(first) }
+    }
+
+    /// Próximo depois do vídeo atual; se o atual não está na fila, o primeiro.
+    var nextInQueue: QueueItem? {
+        guard let id = currentVideoID, let index = queue.firstIndex(where: { $0.id == id }) else {
+            return queue.first
+        }
+        return index + 1 < queue.count ? queue[index + 1] : nil
+    }
+
+    func playNext() {
+        if let next = nextInQueue { play(next) }
+    }
+
+    private func videoEnded(_ id: String) {
+        guard let index = queue.firstIndex(where: { $0.id == id }), index + 1 < queue.count else { return }
+        let next = queue[index + 1]
+        // Pequena pausa pra não parecer um corte seco.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self, self.currentVideoID == id else { return } // o usuário já saiu do vídeo
+            self.play(next)
+        }
+    }
+
+    /// Mantém título/canal da fila atualizados com o que o player informa.
+    private func updateNowPlaying(id: String, title: String, channel: String) {
+        guard currentVideoID == id else { return }
+        nowPlaying = QueueItem(id: id, title: title, channel: channel, duration: nowPlaying?.id == id ? nowPlaying!.duration : "")
+        guard let index = queue.firstIndex(where: { $0.id == id }) else { return }
+        var item = queue[index]
+        if !title.isEmpty { item.title = title }
+        if !channel.isEmpty { item.channel = channel }
+        if item != queue[index] { queue[index] = item }
     }
 
     func goBack() { webView.goBack() }
@@ -160,9 +288,27 @@ final class WebViewModel: NSObject, ObservableObject {
 
     private func urlDidChange(_ url: URL?) {
         currentURL = url
-        // Sincroniza a seleção da barra lateral com a página; vídeo/canal => nada selecionado.
-        let match = Section.matching(url)
-        if match != section { section = match }
+        if nowPlaying?.id != currentVideoID { nowPlaying = nil }
+        // Na página de resultados, o campo de busca mostra o termo buscado.
+        if let url, url.path == "/results",
+           let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "search_query" })?.value {
+            if searchText != query { searchText = query }
+        }
+        syncSelection()
+    }
+
+    /// Seleção da barra lateral segue a página: seção, vídeo da fila ou nada.
+    private func syncSelection() {
+        let match: SidebarItem?
+        if let section = Section.matching(currentURL) {
+            match = .section(section)
+        } else if let id = currentVideoID, isQueued(id) {
+            match = .queued(id)
+        } else {
+            match = nil
+        }
+        if match != selection { selection = match }
     }
 
     private static func cleanTitle(_ raw: String?) -> String {
@@ -174,10 +320,22 @@ final class WebViewModel: NSObject, ObservableObject {
 
     // MARK: - Injeção
 
+    /// Estado que a página precisa conhecer (ver `settings()` em shared/tubo.js).
+    private func settingsScript() -> String {
+        let payload: [String: Any] = [
+            "showComments": showComments,
+            "queue": true,
+            "queueIds": queue.map(\.id),
+            "theater": theater,
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data("{}".utf8)
+        return "window.__tubo = \(String(decoding: data, as: UTF8.self));"
+    }
+
     private func installUserScripts() {
         contentController.removeAllUserScripts()
         let settings = WKUserScript(
-            source: "window.__tubo = { showComments: \(showComments ? "true" : "false") };",
+            source: settingsScript(),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -188,7 +346,7 @@ final class WebViewModel: NSObject, ObservableObject {
 
     private func applySettings() {
         installUserScripts()
-        let js = "window.__tubo = { showComments: \(showComments ? "true" : "false") }; window.__tuboApply && window.__tuboApply();"
+        let js = settingsScript() + " window.__tuboApply && window.__tuboApply();"
         webView.evaluateJavaScript(js)
     }
 
@@ -208,8 +366,28 @@ final class WebViewModel: NSObject, ObservableObject {
     // MARK: - Mensagens da página
 
     fileprivate func handle(message: [String: Any]) {
-        guard message["type"] as? String == "state" else { return }
-        if let signed = message["signedIn"] as? Bool { isSignedIn = signed }
+        let id = message["id"] as? String ?? ""
+        let title = (message["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let channel = (message["channel"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch message["type"] as? String {
+        case "state":
+            if let signed = message["signedIn"] as? Bool { isSignedIn = signed }
+        case "queueToggle":
+            guard QueueItem.isValidID(id) else { return }
+            let duration = message["duration"] as? String ?? ""
+            toggleQueue(QueueItem(id: id, title: title, channel: channel, duration: duration))
+        case "nowPlaying":
+            guard QueueItem.isValidID(id) else { return }
+            updateNowPlaying(id: id, title: title, channel: channel)
+        case "ended":
+            guard QueueItem.isValidID(id) else { return }
+            videoEnded(id)
+        case "theater":
+            if let on = message["on"] as? Bool, on != theater { theater = on }
+        default:
+            break
+        }
     }
 }
 

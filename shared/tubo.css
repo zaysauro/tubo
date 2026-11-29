@@ -72,3 +72,37 @@ ytd-item-section-renderer[static-comments-header] ~ ytd-item-section-renderer { 
 /* Página de canal: sem aba Shorts e sem shelves de shorts/"para você" */
 ytd-browse[page-subtype="channels"] ytd-reel-shelf-renderer,
 ytd-browse[page-subtype="channels"] ytd-shelf-renderer:has(a[href*="/shorts"]) { display: none !important; }
+
+/* ---- Busca: só os resultados (sem prateleiras "As pessoas também assistiram", "Para você" etc.) ---- */
+ytd-search ytd-shelf-renderer, ytd-search ytd-horizontal-card-list-renderer, ytd-search-pyv-renderer,
+ytd-search ytd-background-promo-renderer, ytd-search-refinement-card-renderer,
+ytd-search ytd-universal-watch-card-renderer ytd-watch-card-rhs-panel-video-renderer { display: none !important; }
+ytd-search #container.ytd-search { padding-top: 8px !important; }
+
+/* Pré-visualização automática ao passar o mouse: desligada (atrapalha o "+ Fila") */
+ytd-video-preview, #video-preview { display: none !important; }
+
+/* ---- Modo teatro: player ocupa a largura toda, sem reservar espaço pra barra do YouTube ---- */
+ytd-watch-flexy { --ytd-watch-flexy-masthead-height: 0px !important; }
+ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container.ytd-watch-flexy {
+    height: min(calc(100vw * 9 / 16), 100vh) !important;
+    max-height: 100vh !important; min-height: 0 !important; background: #000 !important;
+}
+
+/* ---- Fila: botão "+ Fila" nas miniaturas ---- */
+.tubo-q-btn {
+    position: absolute; top: 8px; right: 8px; z-index: 50;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 10px; border-radius: 999px;
+    font: 600 12px/1 "Roboto", "YouTube Sans", -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: .2px; color: #fff; background: rgba(15, 15, 15, .78);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+    opacity: 0; transform: translateY(-3px);
+    transition: opacity .14s ease, transform .14s ease, background-color .14s ease;
+    cursor: pointer; user-select: none; -webkit-user-select: none; pointer-events: auto;
+}
+[tubo-card]:hover .tubo-q-btn, .tubo-q-host:hover .tubo-q-btn, .tubo-q-btn.is-queued { opacity: 1; transform: none; }
+.tubo-q-btn:hover { background: rgba(0, 0, 0, .94); }
+.tubo-q-btn.is-queued { color: #0f0f0f; background: rgba(255, 255, 255, .95); }
+.tubo-q-btn.is-queued:hover { background: #fff; }

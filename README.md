@@ -25,6 +25,12 @@ Na página de [Releases](https://github.com/zaysauro/tubo/releases):
 - **Sem anúncios**: bloqueio de domínios de ads (regras de conteúdo do WebKit) + pulador de anúncios no player (silencia, avança e clica em "Pular").
 - **Sem poluição**: barra superior, menu lateral, banners de Premium, merch, ingressos, painéis de "contexto".
 - Comentários ficam **ocultos por padrão**; `Exibir › Mostrar comentários` (⌘⇧C) liga.
+- **Busca** nativa na barra superior (⌘F), com resultados limpos: sem Shorts, anúncios e prateleiras de "Para você".
+- **Modo teatro** (⌘T, macOS): esconde a barra lateral e põe o player na largura toda.
+  A tecla `t` do próprio player também funciona e fica sincronizada.
+- **Fila** (macOS): passe o mouse sobre um vídeo e clique em **+ Fila**, ou use ⌘E na página do vídeo.
+  Os vídeos tocam em sequência, a fila fica salva, dá pra reordenar arrastando e remover com Delete
+  ou pelo menu de contexto.
 - Links externos (descrição, comentários) abrem no seu navegador padrão.
 - Login fica salvo entre aberturas (cookies persistentes do WebKit).
 
@@ -32,7 +38,7 @@ Na página de [Releases](https://github.com/zaysauro/tubo/releases):
 
 ### macOS
 
-Precisa do Xcode (ou Command Line Tools) com Swift 5.9+.
+Precisa do macOS 15 ou mais novo e do Xcode (ou Command Line Tools) com Swift 5.9+.
 
 ```bash
 ./build.sh
@@ -71,6 +77,10 @@ git tag v1.0.1 && git push origin v1.0.1
 | Voltar / Avançar | ⌘[ / ⌘] | Alt+← / Alt+→ |
 | Recarregar | ⌘R | F5 ou Ctrl+R |
 | Mostrar/ocultar comentários | ⌘⇧C | Ctrl+Shift+C |
+| Buscar | ⌘F | |
+| Modo teatro | ⌘T | |
+| Adicionar/remover vídeo atual da fila | ⌘E | |
+| Reproduzir fila / Próximo da fila | ⌘⇧P / ⌘⇧N | |
 | Abrir a página atual no navegador | ⌘⇧O | Ctrl+Shift+O |
 | Player (play, tela cheia, avançar…) | Espaço, K, F, J, L, ←, → | iguais |
 
